@@ -368,15 +368,6 @@ docs/
 - Avoid publishing personal email addresses or credentials in public repositories.
 - Use environment variables or secure application settings for sensitive values.
 
-## 16. Future Improvements
-
-- Implement automatic silent-device alerts.
-- Add predictive environmental monitoring.
-- Introduce anomaly detection using machine learning.
-- Improve dashboard analytics.
-- Add long-term environmental trend analysis.
-- Implement automated recommendations for maintaining suitable aging conditions.
-
 ## 17. Conclusion
 
 The S17 Cheese Aging Cave Monitoring System demonstrates an integrated IoT and cloud-based approach to environmental monitoring.
