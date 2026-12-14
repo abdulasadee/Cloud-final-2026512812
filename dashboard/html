@@ -1,0 +1,413 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SenseCloud S17 - Cheese Aging Cave</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 24px;
+    background: #f5f7fa;
+    color: #222;
+}
+
+h1 { color: #17365d; }
+
+#status {
+    font-weight: bold;
+    color: #d97706;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 2px 5px #0000000d;
+}
+
+.card h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: #555;
+}
+
+.value {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+#vpdStatus {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+#trend {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+#trendText {
+    font-size: 13px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    background: white;
+    margin-top: 16px;
+}
+
+th, td {
+    border-bottom: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background: #17365d;
+    color: white;
+}
+
+tr.too-dry td { color: #c00; }
+tr.aging-ok td { color: #16803c; }
+tr.saturated td { color: #2563eb; }
+
+.trend-up { color: #16803c; font-weight: bold; }
+.trend-down { color: #c00; font-weight: bold; }
+.trend-stable { color: #555; font-weight: bold; }
+
+@media(max-width: 600px) {
+    body { margin: 12px; }
+    table { font-size: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>SenseCloud Live Dashboard</h1>
+<h2>S17 - Cheese Aging Cave Monitoring</h2>
+
+<p>Connection Status: <span id="status">Connecting...</span></p>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>Temperature</h3>
+        <div class="value" id="temp">-- °C</div>
+    </div>
+
+    <div class="card">
+        <h3>Humidity</h3>
+        <div class="value" id="hum">-- %</div>
+    </div>
+
+    <div class="card">
+        <h3>Vapor Pressure Deficit</h3>
+        <div class="value" id="vpd">-- kPa</div>
+    </div>
+
+    <div class="card">
+        <h3>VPD Status</h3>
+        <div id="vpdStatus">--</div>
+    </div>
+
+    <div class="card">
+        <h3>VPD Trend</h3>
+        <div id="trend">→</div>
+        <small id="trendText">Waiting for readings</small>
+    </div>
+
+</div>
+
+<h2>Live Sensor Readings</h2>
+
+<table>
+<thead>
+<tr>
+    <th>Time</th>
+    <th>Device ID</th>
+    <th>Temperature (°C)</th>
+    <th>Humidity (%)</th>
+    <th>VPD (kPa)</th>
+    <th>VPD Status</th>
+    <th>VPD Trend</th>
+</tr>
+</thead>
+
+<tbody id="rows"></tbody>
+</table>
+
+<script>
+
+// Azure Function App configuration
+const FUNCTION_APP_URL ="";  // secret key should be added here
+const GETREADINGS_URL ="";
+
+const MAX_ROWS = 20;
+
+let previousVPD = null;
+
+// Calculate VPD trend
+function calculateTrend(currentVPD) {
+
+    if (!Number.isFinite(currentVPD)) {
+        return {
+            arrow: "--",
+            text: "VPD unavailable",
+            className: ""
+        };
+    }
+
+    if (previousVPD === null) {
+        return {
+            arrow: "→",
+            text: "Baseline reading",
+            className: "trend-stable"
+        };
+    }
+
+    const difference = currentVPD - previousVPD;
+
+    if (difference > 0.02) {
+        return {
+            arrow: "↑",
+            text: "VPD Increasing",
+            className: "trend-up"
+        };
+    }
+
+    if (difference < -0.02) {
+        return {
+            arrow: "↓",
+            text: "VPD Decreasing",
+            className: "trend-down"
+        };
+    }
+
+    return {
+        arrow: "→",
+        text: "VPD Stable",
+        className: "trend-stable"
+    };
+}
+
+// Update trend card
+function updateTrend(trend) {
+
+    const trendElement = document.getElementById("trend");
+    const trendText = document.getElementById("trendText");
+
+    trendElement.textContent = trend.arrow;
+    trendElement.className = trend.className;
+    trendText.textContent = trend.text;
+}
+
+// Update dashboard with sensor reading
+function addRow(r, isNew) {
+
+    // S17 device filter
+    if (
+        r.scenario !== "S17" &&
+        r.deviceId !== "s17-2026512812"
+    ) return;
+
+    const temp = r.temperature;
+    const hum = r.humidity;
+    const vpd = r.vpd;
+    const vpdStatus = r.vpdStatus;
+
+    document.getElementById("temp").textContent =
+        temp != null ? temp + " °C" : "-- °C";
+
+    document.getElementById("hum").textContent =
+        hum != null ? hum + " %" : "-- %";
+
+    document.getElementById("vpd").textContent =
+        vpd != null ? Number(vpd).toFixed(2) + " kPa" : "-- kPa";
+
+    // VPD status
+    const statusElement = document.getElementById("vpdStatus");
+
+    statusElement.textContent = vpdStatus || "--";
+
+    if (vpdStatus === "TOO DRY") {
+        statusElement.style.color = "#c00";
+    }
+    else if (vpdStatus === "AGING OK") {
+        statusElement.style.color = "#16803c";
+    }
+    else if (vpdStatus === "SATURATED") {
+        statusElement.style.color = "#2563eb";
+    }
+    else {
+        statusElement.style.color = "#555";
+    }
+
+    // Calculate trend
+    let trendResult = {
+        arrow: "--",
+        text: "VPD unavailable",
+        className: ""
+    };
+
+    if (vpd != null && Number.isFinite(Number(vpd))) {
+
+        trendResult = calculateTrend(Number(vpd));
+
+        updateTrend(trendResult);
+
+        // Save current reading for next comparison
+        previousVPD = Number(vpd);
+    }
+
+    // Create table row
+    const tr = document.createElement("tr");
+
+    if (vpdStatus === "TOO DRY") tr.classList.add("too-dry");
+    if (vpdStatus === "AGING OK") tr.classList.add("aging-ok");
+    if (vpdStatus === "SATURATED") tr.classList.add("saturated");
+
+    const receivedAt = r.receivedAt || r.timestamp;
+
+    const timeValue = receivedAt
+        ? (typeof receivedAt === "number"
+            ? new Date(receivedAt * 1000)
+            : new Date(receivedAt))
+        : new Date();
+
+    const values = [
+        timeValue.toLocaleTimeString(),
+        r.deviceId || "--",
+        temp ?? "--",
+        hum ?? "--",
+        vpd != null ? Number(vpd).toFixed(2) : "--",
+        vpdStatus || "--"
+    ];
+
+    values.forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = String(value);
+        tr.appendChild(td);
+    });
+
+    // Trend column
+    const trendCell = document.createElement("td");
+    trendCell.textContent = trendResult.arrow;
+    trendCell.className = trendResult.className;
+    tr.appendChild(trendCell);
+
+    const tbody = document.getElementById("rows");
+
+    if (isNew) {
+        tr.style.background = "#fff6cc";
+    }
+
+    tbody.prepend(tr);
+
+    while (tbody.rows.length > MAX_ROWS) {
+        tbody.deleteRow(-1);
+    }
+}
+
+// Load historical readings
+async function loadHistory() {
+
+    const response = await fetch(GETREADINGS_URL);
+
+    if (!response.ok) {
+        throw new Error("Could not load historical readings");
+    }
+
+    const data = await response.json();
+
+    const readings = (data.readings || []).filter(
+        r =>
+            r.scenario === "S17" ||
+            r.deviceId === "s17-2026512812"
+    );
+
+    // Sort oldest to newest for correct trend calculation
+    readings.sort((a, b) => {
+
+        const getTime = r => {
+            const value = r.receivedAt || r.timestamp;
+
+            if (!value) return 0;
+
+            return typeof value === "number"
+                ? value * 1000
+                : new Date(value).getTime();
+        };
+
+        return getTime(a) - getTime(b);
+    });
+
+    // Process historical readings in chronological order
+    readings.forEach(r => addRow(r, false));
+}
+
+// SignalR connection
+const connection = new signalR.HubConnectionBuilder()
+    .withUrl(`${FUNCTION_APP_URL}/api`, {
+        withCredentials: false
+    })
+    .withAutomaticReconnect()
+    .configureLogging(signalR.LogLevel.Information)
+    .build();
+
+// Receive live sensor data
+connection.on("newReading", r => {
+
+    if (
+        r.scenario === "S17" ||
+        r.deviceId === "s17-2026512812"
+    ) {
+        addRow(r, true);
+    }
+});
+
+// Connection events
+connection.onreconnecting(() => {
+    document.getElementById("status").textContent =
+        "Reconnecting...";
+});
+
+connection.onreconnected(() => {
+    document.getElementById("status").textContent =
+        "Live";
+});
+
+connection.onclose(() => {
+    document.getElementById("status").textContent =
+        "Disconnected";
+});
+
+// Start dashboard
+loadHistory()
+    .then(() => connection.start())
+    .then(() => {
+        document.getElementById("status").textContent = "Live";
+    })
+    .catch(error => {
+        document.getElementById("status").textContent = "Error";
+        console.error(error);
+    });
+
+</script>
+
+</body>
+</html>
