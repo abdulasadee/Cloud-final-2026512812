@@ -1,385 +1,318 @@
 # S17 – Cheese Aging Cave Monitoring System
 
-**IoT-Based Environmental Monitoring and Alert System Using ESP32-S3, Azure IoT Hub, and Cloud Services**
+**IoT-Based Environmental Monitoring Using ESP32-S3 and Microsoft Azure**
 
-## 1. Project Overview
+## 1. Student and Project Information
 
-The Cheese Aging Cave Monitoring System is an IoT-based environmental monitoring solution designed to monitor temperature and relative humidity inside a cheese aging environment.
+| Information | Details |
+|---|---|
+| Student Name | Asad Abdul |
+| Student ID | 2026512812 |
+| Scenario Number | S17 |
+| Customer | Cheese Aging Cave |
+| University | Kyungsung University |
+| Project Title | Cheese Aging Cave Monitoring System |
 
-The system uses an ESP32-S3 microcontroller and a DHT22 sensor to collect environmental data and transmit it to Microsoft Azure IoT Hub. Cloud-based processing calculates Vapor Pressure Deficit (VPD), determines the environmental condition, stores telemetry data, and generates email alerts when humidity falls below the defined threshold.
+## 2. Project Overview
 
-The project also supports environmental data visualization through a monitoring dashboard.
+The S17 Cheese Aging Cave Monitoring System is an IoT-based solution designed to monitor temperature and relative humidity in a cheese aging environment.
 
-### Main Objectives
+The system uses an ESP32-S3 microcontroller and a DHT22 sensor to collect environmental data. Sensor readings are transmitted through Wi-Fi to Microsoft Azure IoT Hub. Azure cloud services process the telemetry, calculate Vapor Pressure Deficit (VPD), classify environmental conditions, store the results, and generate email alerts when humidity falls below the specified threshold.
 
-- Monitor temperature and relative humidity in real time.
+### Project Objectives
+
+- Monitor temperature and relative humidity.
 - Transmit sensor data securely to Azure IoT Hub.
-- Calculate Vapor Pressure Deficit (VPD).
-- Classify environmental conditions for cheese aging.
-- Store telemetry data in Azure Cosmos DB.
-- Archive raw telemetry data in Azure Storage.
-- Generate email alerts when humidity falls below 80%.
-- Support monitoring and analysis through a dashboard.
+- Calculate VPD using Azure Functions.
+- Classify environmental conditions.
+- Store processed telemetry in Azure Cosmos DB.
+- Archive raw telemetry in Azure Blob Storage.
+- Generate automated email alerts.
+- Visualize environmental data through a dashboard.
 
-## 2. System Architecture
+## 3. System Architecture
+
+The following architecture illustrates the main components and data flow of the S17 project.
 
 ```mermaid
 flowchart TD
-    A[DHT22 Sensor] --> B[ESP32-S3]
-    B --> C[Wi-Fi Connection]
-    C --> D[Azure IoT Hub]
-    D --> E[Azure Functions]
-    E --> F[VPD Calculation]
-    F --> G[Azure Cosmos DB]
-    D --> H[Azure Event Grid]
-    H --> I[Humidity Filter: Below 80%]
-    I --> J[Azure Logic App]
-    J --> K[Email Notification]
-    D --> L[Raw Telemetry Archive]
-    G --> M[Monitoring Dashboard]
+    A["DHT22 Sensor"] --> B["ESP32-S3"]
+    B --> C["Wokwi Wi-Fi"]
+    C --> D["Azure IoT Hub"]
+
+    D --> E["IoT Hub Message Routing"]
+    E --> F["Azure Function App"]
+    E --> G["Azure Blob Storage"]
+
+    F --> H["VPD Calculation"]
+    H --> I["Azure Cosmos DB"]
+    I --> J["Monitoring Dashboard"]
+
+    D --> K["Event Grid System Topic"]
+    K --> L["S17 Event Grid Subscription"]
+    L --> M["Humidity Filter: RH < 80%"]
+    M --> N["S17 Logic App"]
+    N --> O["Email Notification"]
+
+    F --> P["Azure Monitor / Log Analytics"]
 ```
 
-### Data Flow
+### Architecture and Data Flow
 
 1. The DHT22 sensor measures temperature and humidity.
-2. ESP32-S3 collects sensor readings.
-3. The ESP32-S3 connects to Wi-Fi and sends telemetry to Azure IoT Hub using MQTT over TLS.
-4. Azure Functions processes incoming telemetry and calculates VPD.
-5. Processed data is stored in Azure Cosmos DB.
-6. Raw telemetry data is archived in Azure Storage.
-7. Azure Event Grid filters telemetry events based on humidity.
-8. Azure Logic Apps sends email notifications when humidity is below 80%.
-9. The monitoring dashboard supports environmental data visualization.
+2. ESP32-S3 collects the sensor readings.
+3. Wokwi provides the simulated hardware and Wi-Fi environment.
+4. Telemetry is transmitted to Azure IoT Hub using MQTT over TLS.
+5. IoT Hub routes telemetry to the configured cloud destinations.
+6. Azure Functions processes incoming telemetry and calculates VPD.
+7. Processed telemetry is stored in Azure Cosmos DB.
+8. Raw telemetry is archived in Azure Blob Storage.
+9. Azure Event Grid receives device telemetry events.
+10. The Event Grid subscription filters events where humidity is below 80%.
+11. Azure Logic Apps sends email notifications.
+12. The dashboard displays environmental monitoring information.
 
-## 3. Hardware Components
+*Note: The architecture must reflect the actual deployed Azure resources and their configured connections.*
 
-| Component | Description |
-|---|---|
-| ESP32-S3 | Main IoT microcontroller |
-| DHT22 | Temperature and humidity sensor |
-| Wi-Fi | Wireless communication |
-| Wokwi | Virtual hardware simulation environment |
+## 4. Azure Resource Inventory
 
-### Hardware Configuration
+| Resource Name | Resource Type | Tier / Plan | Region | Tags |
+|---|---|---|---|---|
+| asad-iot-student-hub | Azure IoT Hub | [Verify] | [Verify] | [Verify] |
+| asadDht22Func | Azure Function App | [Verify] | [Verify] | [Verify] |
+| asad-iot-student-hub-cosmos-db | Azure Cosmos DB | [Verify] | [Verify] | [Verify] |
+| asad1994 | Azure Storage Account | [Verify] | [Verify] | [Verify] |
+| iothub-events | Event Grid System Topic | [Verify] | [Verify] | [Verify] |
+| s17-humidity-alert | Event Grid Subscription | N/A | [Verify] | [Verify] |
+| s17-cheese-cave-alert | Azure Logic App | [Verify] | [Verify] | [Verify] |
+| [Actual workspace name] | Log Analytics Workspace | [Verify] | [Verify] | [Verify] |
+| [Actual dashboard resource] | Dashboard / Hosting Resource | [Verify] | [Verify] | [Verify] |
 
-| Parameter | Configuration |
-|---|---|
-| Microcontroller | ESP32-S3 |
-| Sensor | DHT22 |
-| Sensor Data Pin | GPIO 21 |
-| Wi-Fi SSID | Wokwi-GUEST |
-| Telemetry Interval | 60 seconds |
-| Communication Protocol | MQTT over TLS |
+All resource tiers, plans, regions, and tags should be verified from the Azure Portal before final submission.
 
-## 4. Azure Cloud Services
+## 5. Derived Metric and Status Calculation
 
-The project uses the following Microsoft Azure services:
-
-| Azure Service | Purpose |
-|---|---|
-| Azure IoT Hub | Secure IoT device connectivity |
-| Azure Functions | Telemetry processing and VPD calculation |
-| Azure Cosmos DB | Processed telemetry storage |
-| Azure Storage | Raw telemetry archival |
-| Azure Event Grid | Event-based humidity filtering |
-| Azure Logic Apps | Automated email notifications |
-| Azure Monitor / Log Analytics | Monitoring and telemetry analysis |
-
-### Azure Resource Configuration
-
-| Resource | Name |
-|---|---|
-| IoT Hub | `asad-iot-student-hub` |
-| Device ID | `s17-2026512812` |
-| Function App | `asadDht22Func` |
-| Function | `processTelemetry` |
-| Cosmos DB | `asad-iot-student-hub-cosmos-db` |
-| Database | `iotdb` |
-| Container | `telemetry` |
-| Logic App | `s17-cheese-cave-alert` |
-| Event Grid Subscription | `s17-humidity-alert` |
-
-## 5. Sensor Telemetry Format
-
-The ESP32-S3 transmits telemetry in JSON format.
-
-Example:
-
-```json
-{
-  "deviceId": "s17-2026512812",
-  "scenario": "S17",
-  "temperature": 13,
-  "humidity": 70,
-  "msgCount": 1,
-  "timestamp": 1797206400
-}
-```
-
-### Telemetry Parameters
-
-| Parameter | Description |
-|---|---|
-| deviceId | Unique IoT device identifier |
-| scenario | Project scenario identifier |
-| temperature | Temperature in Celsius |
-| humidity | Relative humidity in percentage |
-| msgCount | Telemetry message counter |
-| timestamp | Unix timestamp |
-
-Telemetry is transmitted every 60 seconds.
-
-## 6. Vapor Pressure Deficit (VPD) Calculation
+### 5.1 Vapor Pressure Deficit (VPD)
 
 VPD is used to evaluate the moisture condition of the cheese aging environment.
 
-The system calculates saturation vapor pressure using:
+First, Saturation Vapor Pressure (SVP) is calculated:
 
 \[
-SVP=0.6108 \times e^{\frac{17.27T}{T+237.3}}
+SVP=0.6108\times e^{\frac{17.27T}{T+237.3}}
 \]
 
-VPD is calculated as:
+Then, VPD is calculated using:
 
 \[
-VPD=SVP \times \left(1-\frac{RH}{100}\right)
+VPD=SVP\times\left(1-\frac{RH}{100}\right)
 \]
 
 Where:
 
-- \(T\) = Temperature in Celsius
-- \(RH\) = Relative Humidity in percentage
-- \(SVP\) = Saturation Vapor Pressure in kPa
-- \(VPD\) = Vapor Pressure Deficit in kPa
+- T = Temperature in Celsius.
+- RH = Relative Humidity in percentage.
+- SVP = Saturation Vapor Pressure in kPa.
+- VPD = Vapor Pressure Deficit in kPa.
 
-The calculated VPD is rounded to two decimal places.
+The final VPD value is rounded to two decimal places.
 
-### Environmental Classification
+### 5.2 Environmental Status Classification
 
 | VPD Range | Status |
 |---|---|
-| VPD less than 0.05 | SATURATED |
-| 0.05 to less than 0.25 | AGING OK |
-| 0.25 or higher | TOO DRY |
+| VPD < 0.05 | SATURATED |
+| 0.05 ≤ VPD < 0.25 | AGING OK |
+| VPD ≥ 0.25 | TOO DRY |
 
-## 7. Email Alert System
+### 5.3 Test Vector Results
 
-The project uses Azure Event Grid and Azure Logic Apps to implement automated email notifications.
+The following test vectors validate the VPD calculation and email alert conditions.
 
-### Alert Condition
+| Test | Temperature | Humidity | Expected VPD | Expected Status | Email Alert |
+|---|---:|---:|---:|---|---|
+| Test 1 | 12°C | 90% | 0.14 kPa | AGING OK | No |
+| Test 2 | 13°C | 70% | 0.45 kPa | TOO DRY | Yes |
 
-An email notification is triggered when:
+**Test 1 – Normal Aging Condition**
 
-```text
-Humidity < 80%
-```
+At 12°C and 90% relative humidity, the calculated VPD is approximately 0.14 kPa. The environmental status is AGING OK. Since humidity is above 80%, no email alert is triggered.
 
-### Event Grid Configuration
+**Test 2 – Low Humidity Condition**
 
-- Event Source: Azure IoT Hub
-- Event Type: `Microsoft.Devices.DeviceTelemetry`
-- Endpoint Type: Web Hook
-- Advanced Filter: `data.body.humidity`
-- Filter Operator: `NumberLessThan`
-- Filter Value: `80`
+At 13°C and 70% relative humidity, the calculated VPD is approximately 0.45 kPa. The environmental status is TOO DRY. Since humidity is below 80%, an email alert is triggered.
 
-### Email Notification
+## 6. Azure Extension
 
-**Subject Format:**
+### Extension Name
 
-```text
-[S17] CheeseCave ALERT: Temperature C, Humidity %
-```
+Azure IoT Hub Extension for Visual Studio Code.
 
-The email contains:
+### What It Does
 
-- Device ID
-- Scenario ID
-- Temperature
-- Relative humidity
-- Event timestamp
-- Alert condition
+The Azure IoT Hub extension provides an integrated development environment for managing and interacting with Azure IoT Hub resources and registered IoT devices.
 
-The notification reminds the operator to inspect the cheese aging environment.
+Its capabilities include:
 
-## 8. Database Storage
+- Connecting to an Azure account.
+- Exploring IoT Hub resources.
+- Viewing registered IoT devices.
+- Monitoring device connectivity.
+- Supporting IoT development and debugging.
 
-Processed telemetry is stored in Azure Cosmos DB.
+### How It Works
 
-### Database Configuration
+1. Install the Azure IoT Hub extension in Visual Studio Code.
+2. Sign in using the Azure account.
+3. Open the Azure IoT Hub resource explorer.
+4. Select the configured IoT Hub.
+5. Locate the registered S17 device.
+6. Use the available tools to inspect and manage the IoT device.
 
-- Database: `iotdb`
-- Container: `telemetry`
+### Why It Was Chosen
 
-### Stored Data Fields
+The extension was selected because it integrates Azure IoT Hub management directly into Visual Studio Code. It simplifies device exploration, monitoring, and development without requiring frequent switching between applications.
 
-| Field | Data Type |
-|---|---|
-| deviceId | String |
-| scenario | String |
-| temperature | Number |
-| humidity | Number |
-| vpd | Number |
-| vpdStatus | String |
-| timestamp | Number |
+## 7. Problems Encountered and Solutions
 
-Raw sensor telemetry is also archived in Azure Storage.
+### Problem 1: Logic App JSON Validation Error
 
-## 9. Dashboard and Monitoring
+**Problem:** The Logic App workflow failed to save because of JSON syntax errors, including a missing comma and incorrectly formatted multiline HTML content.
 
-The monitoring interface is designed to support environmental monitoring and data analysis.
+**Solution:** The JSON structure was corrected, the email body was formatted as a valid string, and the workflow definition was updated.
 
-### Dashboard Features
+### Problem 2: Telemetry Data Type Mismatch
 
-- Real-time temperature monitoring
-- Relative humidity monitoring
-- VPD calculation and visualization
-- Environmental status classification
-- Historical telemetry analysis
-- VPD trend indication
+**Problem:** The initial telemetry schema used integer data types for temperature and humidity, although DHT22 measurements may contain decimal values.
 
-### VPD Trend Indicator
+**Solution:** The schema was updated to use the Number data type to support decimal sensor readings.
 
-The dashboard compares the current VPD with the previous VPD reading.
+### Problem 3: Missing VPD Fields in Event Grid Payload
 
-| Condition | Indicator |
-|---|---|
-| VPD increases by more than 0.02 | ↑ |
-| VPD decreases by more than 0.02 | ↓ |
-| Change remains within ±0.02 | → |
+**Problem:** The original IoT telemetry event contained temperature and humidity but did not contain the derived VPD and VPD status fields.
 
-## 10. Testing and Validation
+**Solution:** VPD calculation was handled by Azure Functions, and the email workflow was configured to use fields available in the Event Grid payload.
 
-The following test cases are used to validate the VPD calculation and email alert conditions.
+### Problem 4: Old and New Logic App Notifications
 
-| Temperature | Humidity | Expected VPD | Expected Status | Email Alert |
-|---|---:|---:|---|---|
-| 12°C | 90% | 0.14 | AGING OK | No |
-| 13°C | 70% | 0.45 | TOO DRY | Yes |
+**Problem:** Notifications from the previous project caused confusion during testing of the new S17 email alert workflow.
 
-### Test Case 1: Normal Aging Condition
+**Solution:** The Event Grid subscriptions and their endpoint configurations were checked to identify which Logic App was receiving telemetry. The previous project was kept separate from the S17 workflow.
 
-- Temperature: 12°C
-- Humidity: 90%
-- Expected VPD: 0.14 kPa
-- Expected Status: AGING OK
-- Email Alert: Not triggered
+## 8. Demo Video
 
-### Test Case 2: Low Humidity Condition
+**Demo Video Link:** [Insert Unlisted YouTube or Google Drive Link]
 
-- Temperature: 13°C
-- Humidity: 70%
-- Expected VPD: 0.45 kPa
-- Expected Status: TOO DRY
-- Email Alert: Triggered
+The demonstration video will be no longer than five minutes and will show the complete working pipeline.
 
-## 11. Silent Device Monitoring
+### Required Demonstration
 
-The project includes a silent-device monitoring requirement.
+1. Wokwi ESP32-S3 and DHT22 simulation.
+2. Serial monitor showing telemetry transmission.
+3. Azure IoT Hub receiving telemetry.
+4. Azure Function processing the data.
+5. Cosmos DB showing the calculated VPD and status.
+6. Monitoring dashboard displaying temperature, humidity, and VPD.
+7. Humidity below 80% triggering an alert.
+8. Email notification successfully arriving.
 
-If the IoT device does not transmit telemetry for 15 minutes, the system should identify the device as inactive and notify the operator.
+The video will serve as a backup demonstration if the live system fails during the examination.
 
-This requirement supports continuous monitoring and helps identify communication failures.
+## 9. Screenshots and Evidence
 
-## 12. Project Setup
-
-### Step 1: Hardware Simulation
-
-1. Open the Wokwi ESP32-S3 project.
-2. Connect the DHT22 sensor to GPIO 21.
-3. Configure Wi-Fi using `Wokwi-GUEST`.
-4. Upload the ESP32-S3 firmware.
-
-### Step 2: Azure IoT Hub
-
-1. Create or configure an Azure IoT Hub.
-2. Register the device ID.
-3. Obtain the device authentication key securely.
-4. Configure MQTT connectivity.
-
-### Step 3: Telemetry Processing
-
-1. Configure Azure Functions.
-2. Receive IoT telemetry.
-3. Calculate VPD.
-4. Determine environmental status.
-5. Store processed telemetry in Cosmos DB.
-
-### Step 4: Event Grid and Email Alerts
-
-1. Create an Event Grid subscription.
-2. Configure the humidity filter.
-3. Connect the subscription to the S17 Logic App.
-4. Configure the email notification action.
-5. Test the alert condition.
-
-### Step 5: Monitoring
-
-1. Verify telemetry in Azure.
-2. Check processed records in Cosmos DB.
-3. Verify raw telemetry archival.
-4. Test dashboard visualization.
-5. Validate email notifications.
-
-## 13. Evidence and Screenshots
-
-Screenshots and supporting evidence are organized in the following directory:
+All project screenshots are organized in the following directory:
 
 ```text
 docs/
 └── evidence/
     ├── 01-wokwi-hardware.png
-    ├── 02-esp32-serial-monitor.png
-    ├── 03-iot-hub-device.png
-    ├── 04-iot-telemetry.png
-    ├── 05-azure-function.png
-    ├── 06-cosmos-db-records.png
-    ├── 07-event-grid-filter.png
+    ├── 02-serial-monitor.png
+    ├── 03-iot-hub-metrics.png
+    ├── 04-blob-storage.png
+    ├── 05-cosmos-db.png
+    ├── 06-azure-function.png
+    ├── 07-event-grid.png
     ├── 08-logic-app-email.png
     ├── 09-extension.png
     └── 10-cost-management.png
 ```
 
-*Replace the filenames or add screenshots as necessary to match the actual evidence collected.*
+All screenshots must represent genuine evidence from the deployed project.
 
-## 14. Technologies Used
+Sensitive information, including device keys, SAS tokens, connection strings, and passwords, must be blurred before uploading screenshots.
+
+## 10. Security and GitHub Repository
+
+The repository must exclude local configuration files, dependencies, and sensitive credentials.
+
+The root directory must contain a `.gitignore` file with the following rules:
+
+```gitignore
+# Azure Functions local settings
+local.settings.json
+
+# Node.js dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Secret and credential files
+*secret*
+*credentials*
+*connectionstring*
+*connection-string*
+*accesskey*
+*access-key*
+
+# Azure publishing profiles
+*.PublishSettings
+
+# Log files
+*.log
+npm-debug.log*
+```
+
+Never upload device keys, passwords, SAS tokens, or connection strings to GitHub.
+
+## 11. Technologies Used
 
 - ESP32-S3
-- DHT22
+- DHT22 Temperature and Humidity Sensor
 - Wokwi Simulator
 - C++ / Arduino Framework
-- MQTT
-- TLS
+- MQTT over TLS
+- JSON
 - Microsoft Azure IoT Hub
 - Azure Functions
 - Azure Cosmos DB
-- Azure Storage
+- Azure Blob Storage
 - Azure Event Grid
 - Azure Logic Apps
-- Azure Monitor
-- JSON
+- Visual Studio Code
+- Azure IoT Hub Extension
+- Azure Monitor / Log Analytics
 
-## 15. Security Considerations
+## 12. Conclusion
 
-- Device authentication keys must remain confidential.
-- Never upload SAS tokens or connection strings to GitHub.
-- Store sensitive configuration values securely.
-- Use TLS for secure communication.
-- Avoid publishing personal email addresses or credentials in public repositories.
-- Use environment variables or secure application settings for sensitive values.
+The S17 Cheese Aging Cave Monitoring System demonstrates an integrated IoT and cloud-based environmental monitoring solution.
 
-## 17. Conclusion
+By combining ESP32-S3 sensor acquisition, Azure IoT Hub connectivity, VPD calculation, cloud database storage, event-driven automation, and email notifications, the project provides a practical foundation for monitoring cheese aging environmental conditions.
 
-The S17 Cheese Aging Cave Monitoring System demonstrates an integrated IoT and cloud-based approach to environmental monitoring.
-
-By combining ESP32-S3 sensor acquisition, Azure IoT Hub connectivity, cloud-based VPD calculation, database storage, event-driven automation, and email notifications, the system provides a foundation for monitoring cheese aging environmental conditions.
-
-The project demonstrates the practical application of IoT, cloud computing, data processing, and automated alerting in a smart environmental monitoring solution.
+The project demonstrates the application of embedded systems, cloud computing, data processing, and automated alerting in a real-world IoT monitoring scenario.
 
 ---
 
-**Project Scenario:** S17 – Cheese Aging Cave  
-**Platform:** Microsoft Azure  
-**Simulation:** Wokwi  
-**Microcontroller:** ESP32-S3  
-**Sensor:** DHT22  
+**Project:** S17 – Cheese Aging Cave Monitoring System  
+**Student:** Asad Abdul  
+**Student ID:** 2026512812  
+**University:** Kyungsung University  
+**Device ID:** `s17-2026512812`
