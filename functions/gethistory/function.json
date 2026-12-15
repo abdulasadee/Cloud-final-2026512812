@@ -1,0 +1,29 @@
+
+{
+  "bindings": [
+    {
+      "authLevel": "anonymous",
+      "type": "httpTrigger",
+      "direction": "in",
+      "name": "req",
+      "methods": [
+        "get",
+        "post"
+      ]
+    },
+    {
+      "type": "cosmosDB",
+      "name": "readings",
+      "direction": "in",
+      "databaseName": "iotdb",
+      "containerName": "telemetry",
+      "connection": "CosmosDbConnection",
+      "sqlQuery": "SELECT TOP 500 * FROM c WHERE c.deviceId = 's17-2026512812' AND c.scenario = 'S17' ORDER BY c.receivedAt DESC"
+    },
+    {
+      "type": "http",
+      "direction": "out",
+      "name": "res"
+    }
+  ]
+}
