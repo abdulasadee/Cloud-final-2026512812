@@ -142,36 +142,56 @@ At 12°C and 90% relative humidity, the calculated VPD is approximately 0.14 kPa
 
 At 13°C and 70% relative humidity, the calculated VPD is approximately 0.45 kPa. The environmental status is TOO DRY. Since humidity is below 80%, an email alert is triggered.
 
-## 6. Azure Extension
+## Extension: C3 – Historical Data API
 
-### Extension Name
+### 1. Overview
+The C3 extension adds historical data retrieval functionality to the SenseCloud S17 Cheese Aging Cave Monitoring System. It allows users to retrieve previously stored sensor readings from Azure Cosmos DB through a dedicated HTTP-triggered Azure Function.
 
-Azure IoT Hub Extension for Visual Studio Code.
+### 2. Implementation
+A separate Azure Function named `getHistory` was created in the existing Azure Function App.
 
-### What It Does
+The function uses:
+- **Trigger:** HTTP Trigger (GET)
+- **Authorization:** Anonymous
+- **Database:** Azure Cosmos DB
+- **Database Name:** `iotdb`
+- **Container:** `telemetry`
+- **Connection Setting:** `CosmosDbConnection`
+- **Device Filter:** `s17-2026512812`
+- **Scenario Filter:** `S17`
 
-The Azure IoT Hub extension provides an integrated development environment for managing and interacting with Azure IoT Hub resources and registered IoT devices.
+The Cosmos DB input binding retrieves up to 500 matching historical telemetry records, ordered by their received timestamp.
 
-Its capabilities include:
+The function also supports date-range filtering using `from` and `to` query parameters.
 
-- Connecting to an Azure account.
-- Exploring IoT Hub resources.
-- Viewing registered IoT devices.
-- Monitoring device connectivity.
-- Supporting IoT development and debugging.
+### 3. Dashboard Integration
+The historical API was integrated into the SenseCloud Live Dashboard without modifying the existing `getReadings` function or SignalR live data connection.
 
-### How It Works
+The dashboard displays:
+- Historical Temperature Trend (°C)
+- Historical Humidity Trend (%)
+- Historical VPD Trend (kPa)
+- Live sensor readings
+- Current environmental status and VPD trend
 
-1. Install the Azure IoT Hub extension in Visual Studio Code.
-2. Sign in using the Azure account.
-3. Open the Azure IoT Hub resource explorer.
-4. Select the configured IoT Hub.
-5. Locate the registered S17 device.
-6. Use the available tools to inspect and manage the IoT device.
+Chart.js is used to visualize historical sensor data in line charts.
 
-### Why It Was Chosen
+### 4. Data Flow
 
-The extension was selected because it integrates Azure IoT Hub management directly into Visual Studio Code. It simplifies device exploration, monitoring, and development without requiring frequent switching between applications.
+1. ESP32-S3 collects temperature and humidity data using the DHT22 sensor.
+2. Telemetry is sent to Azure IoT Hub.
+3. Azure Functions process the incoming telemetry.
+4. Processed readings are stored in Azure Cosmos DB.
+5. The `getHistory` HTTP Function retrieves historical readings.
+6. The dashboard fetches historical data through the API.
+7. Chart.js visualizes historical temperature, humidity, and VPD trends.
+
+### 5. Benefits
+- Enables historical sensor data analysis.
+- Provides visualization of environmental trends over time.
+- Supports date-range-based data retrieval.
+- Separates historical data retrieval from real-time monitoring.
+- Improves monitoring and decision-making for cheese aging conditions.
 
 ## 7. Problems Encountered and Solutions
 
