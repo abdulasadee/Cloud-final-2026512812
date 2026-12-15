@@ -201,9 +201,7 @@ The extension was selected because it integrates Azure IoT Hub management direct
 
 ## 8. Demo Video
 
-**Demo Video Link:** [Insert Unlisted YouTube or Google Drive Link]
-
-The demonstration video will be no longer than five minutes and will show the complete working pipeline.
+**Demo Video Link:** [https://drive.google.com/file/d/1sE8GxbcgoZjfCBfxZJEaG2lF2hS7UEQq/view?usp=drive_link]
 
 ### Required Demonstration
 
