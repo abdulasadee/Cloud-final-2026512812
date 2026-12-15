@@ -142,12 +142,10 @@ At 12°C and 90% relative humidity, the calculated VPD is approximately 0.14 kPa
 
 At 13°C and 70% relative humidity, the calculated VPD is approximately 0.45 kPa. The environmental status is TOO DRY. Since humidity is below 80%, an email alert is triggered.
 
-## Extension: C3 – Historical Data API
-
-### 1. Overview
+## 6. Extension: C3 – Historical Data API
 The C3 extension adds historical data retrieval functionality to the SenseCloud S17 Cheese Aging Cave Monitoring System. It allows users to retrieve previously stored sensor readings from Azure Cosmos DB through a dedicated HTTP-triggered Azure Function.
 
-### 2. Implementation
+### 6.1 Implementation
 A separate Azure Function named `getHistory` was created in the existing Azure Function App.
 
 The function uses:
@@ -164,7 +162,7 @@ The Cosmos DB input binding retrieves up to 500 matching historical telemetry re
 
 The function also supports date-range filtering using `from` and `to` query parameters.
 
-### 3. Dashboard Integration
+### 6.2 Dashboard Integration
 The historical API was integrated into the SenseCloud Live Dashboard without modifying the existing `getReadings` function or SignalR live data connection.
 
 The dashboard displays:
@@ -176,7 +174,7 @@ The dashboard displays:
 
 Chart.js is used to visualize historical sensor data in line charts.
 
-### 4. Data Flow
+### 6.3 Data Flow
 
 1. ESP32-S3 collects temperature and humidity data using the DHT22 sensor.
 2. Telemetry is sent to Azure IoT Hub.
@@ -186,7 +184,7 @@ Chart.js is used to visualize historical sensor data in line charts.
 6. The dashboard fetches historical data through the API.
 7. Chart.js visualizes historical temperature, humidity, and VPD trends.
 
-### 5. Benefits
+### 6.4 Benefits
 - Enables historical sensor data analysis.
 - Provides visualization of environmental trends over time.
 - Supports date-range-based data retrieval.
